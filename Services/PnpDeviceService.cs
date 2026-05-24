@@ -38,10 +38,10 @@ public sealed class PnpDeviceService
                 devices.Add(new PnpDeviceInfo
                 {
                     InstanceId = instanceId,
-                    Name = ReadDeviceProperty(deviceSet, ref info, NativeSetupApi.SpdrpFriendlyName)
-                        ?? ReadDeviceProperty(deviceSet, ref info, NativeSetupApi.SpdrpDeviceDesc)
+                    Name = ReadDeviceTextProperty(deviceSet, ref info, NativeSetupApi.SpdrpFriendlyName)
+                        ?? ReadDeviceTextProperty(deviceSet, ref info, NativeSetupApi.SpdrpDeviceDesc)
                         ?? "Monitor",
-                    Location = ReadDeviceProperty(deviceSet, ref info, NativeSetupApi.SpdrpLocationInformation) ?? string.Empty,
+                    Location = ReadDeviceTextProperty(deviceSet, ref info, NativeSetupApi.SpdrpLocationInformation) ?? string.Empty,
                     IsEnabled = problemCode != NativeSetupApi.CmProbDisabled
                 });
             }
@@ -73,20 +73,31 @@ public sealed class PnpDeviceService
 
         try
         {
-            await RunElevatedPowerShellAsync(powershellCommand, instanceId);
+            await RunElevatedPnpUtilAsync(pnpUtilAction, instanceId);
         }
         catch
         {
-            await RunElevatedPnpUtilAsync(pnpUtilAction, instanceId);
+            await RunElevatedPowerShellAsync(powershellCommand, instanceId);
         }
     }
 
     private static async Task RunElevatedPowerShellAsync(string commandName, string instanceId)
     {
-        var script = $"{commandName} -InstanceId '{EscapePowerShellSingleQuotedValue(instanceId)}' -Confirm:$false";
+        var script = """
+            try {
+                $ErrorActionPreference = 'Stop'
+                __COMMAND__ -InstanceId '__INSTANCE_ID__' -Confirm:$false
+                exit 0
+            } catch {
+                Write-Error $_
+                exit 1
+            }
+            """
+            .Replace("__COMMAND__", commandName, StringComparison.Ordinal)
+            .Replace("__INSTANCE_ID__", EscapePowerShellSingleQuotedValue(instanceId), StringComparison.Ordinal);
         var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
 
-        using var process = Process.Start(new ProcessStartInfo
+        await RunElevatedProcessAsync(new ProcessStartInfo
         {
             FileName = "powershell.exe",
             Arguments = $"-NoProfile -ExecutionPolicy Bypass -EncodedCommand {encoded}",
@@ -94,33 +105,40 @@ public sealed class PnpDeviceService
             Verb = "runas",
             WindowStyle = ProcessWindowStyle.Normal
         });
-
-        if (process is not null)
-        {
-            await process.WaitForExitAsync();
-        }
     }
 
     private static async Task RunElevatedPnpUtilAsync(string action, string instanceId)
     {
-        using var process = Process.Start(new ProcessStartInfo
+        await RunElevatedProcessAsync(new ProcessStartInfo
         {
             FileName = "pnputil.exe",
-            Arguments = $"{action} \"{instanceId}\"",
+            Arguments = $"{action} \"{EscapeCommandLineQuotedValue(instanceId)}\"",
             UseShellExecute = true,
             Verb = "runas",
             WindowStyle = ProcessWindowStyle.Normal
         });
+    }
 
-        if (process is not null)
+    private static async Task RunElevatedProcessAsync(ProcessStartInfo startInfo)
+    {
+        using var process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException($"Could not start {startInfo.FileName}.");
+
+        await process.WaitForExitAsync();
+        if (process.ExitCode != 0)
         {
-            await process.WaitForExitAsync();
+            throw new InvalidOperationException($"{startInfo.FileName} exited with code {process.ExitCode}.");
         }
     }
 
     private static string EscapePowerShellSingleQuotedValue(string value)
     {
         return value.Replace("'", "''");
+    }
+
+    private static string EscapeCommandLineQuotedValue(string value)
+    {
+        return value.Replace("\"", "\\\"", StringComparison.Ordinal);
     }
 
     private static string GetDeviceInstanceId(uint devInst)
@@ -136,23 +154,57 @@ public sealed class PnpDeviceService
         return result == 0 ? problemNumber : 0;
     }
 
-    private static string? ReadDeviceProperty(IntPtr deviceSet, ref NativeSetupApi.SpDevInfoData info, int property)
+    private static string? ReadDeviceTextProperty(IntPtr deviceSet, ref NativeSetupApi.SpDevInfoData info, int property)
     {
         var buffer = new byte[1024];
         var ok = NativeSetupApi.SetupDiGetDeviceRegistryProperty(
             deviceSet,
             ref info,
             property,
-            out _,
+            out var propertyType,
             buffer,
             buffer.Length,
-            out _);
+            out var requiredSize);
 
         if (!ok)
         {
             return null;
         }
 
-        return Encoding.Unicode.GetString(buffer).TrimEnd('\0');
+        var byteCount = requiredSize > 0 && requiredSize <= buffer.Length
+            ? requiredSize
+            : buffer.Length;
+        if (byteCount <= 0)
+        {
+            return null;
+        }
+
+        if (byteCount % 2 != 0)
+        {
+            byteCount--;
+        }
+
+        var value = Encoding.Unicode.GetString(buffer, 0, byteCount);
+        var decoded = propertyType == NativeSetupApi.RegMultiSz
+            ? string.Join(", ", value.Split('\0', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            : value.Split('\0', 2)[0];
+
+        return CleanDeviceText(decoded);
+    }
+
+    private static string? CleanDeviceText(string value)
+    {
+        var cleaned = new string(value
+            .Select(ch => char.IsControl(ch) ? ' ' : ch)
+            .ToArray())
+            .Trim();
+
+        var resourceSeparator = cleaned.LastIndexOf(';');
+        if (resourceSeparator >= 0 && resourceSeparator < cleaned.Length - 1)
+        {
+            cleaned = cleaned[(resourceSeparator + 1)..].Trim();
+        }
+
+        return string.IsNullOrWhiteSpace(cleaned) ? null : cleaned;
     }
 }

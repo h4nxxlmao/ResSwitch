@@ -14,6 +14,8 @@ internal static class NativeSetupApi
     public const int SpdrpFriendlyName = 0x0000000C;
     public const int SpdrpLocationInformation = 0x0000000D;
 
+    public const uint RegMultiSz = 0x00000007;
+
     public const int CmProbDisabled = 0x00000016;
 
     [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
