@@ -1,0 +1,46 @@
+<Window x:Class="ResSwitch.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:ResSwitch.ViewModels"
+        mc:Ignorable="d"
+        Title="ResSwitch"
+        Width="780"
+        Height="540"
+        MinWidth="680"
+        MinHeight="440"
+        Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanResize"
+        d:DataContext="{d:DesignInstance Type=vm:MainViewModel, IsDesignTimeCreatable=False}">
+    <DockPanel Margin="10">
+        <StatusBar DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <StatusBarItem>
+                <TextBlock Text="{Binding ActiveProfileSummary}" />
+            </StatusBarItem>
+            <Separator />
+            <StatusBarItem HorizontalContentAlignment="Right">
+                <TextBlock Text="{Binding ConfigPath}" TextTrimming="CharacterEllipsis" MaxWidth="520" />
+            </StatusBarItem>
+        </StatusBar>
+
+        <TabControl>
+            <TabItem Header="Profiles">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ProfilesTemplate}" />
+            </TabItem>
+            <TabItem Header="Displays">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource DisplaysTemplate}" />
+            </TabItem>
+            <TabItem Header="Watchlist">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource GamesTemplate}" />
+            </TabItem>
+            <TabItem Header="Startup">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StartupTemplate}" />
+            </TabItem>
+            <TabItem Header="Logs">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource LogsTemplate}" />
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

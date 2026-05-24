@@ -1,0 +1,27 @@
+## Build output
+bin/
+obj/
+
+## Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Rider / ReSharper
+.idea/
+_ReSharper*/
+*.DotSettings.user
+
+## OS files
+Thumbs.db
+Desktop.ini
+
+## Logs and local config
+*.log
+config.json
+
+## Publish output
+publish/
+artifacts/
