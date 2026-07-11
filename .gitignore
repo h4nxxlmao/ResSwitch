@@ -25,3 +25,15 @@ config.json
 ## Publish output
 publish/
 artifacts/
+
+## Landing site (Vite/React)
+node_modules/
+dist/
+dist-ssr/
+.vite/
+tsconfig.tsbuildinfo
+.commandcode/
+
+## General
+.DS_Store
+*.local

@@ -1,0 +1,252 @@
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-sans/700.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+@import "tailwindcss";
+
+/* ============================================================
+   Design tokens - locked for the whole page (skill consistency locks)
+   Palette: warm-neutral surfaces, single orange accent, no neon.
+   Radius scale: 8px (controls) / 12px (cards) - one system.
+   ============================================================ */
+:root {
+  --bg: #fbfaf8;
+  --surface: #ffffff;
+  --surface-2: #f4f1ec;
+  --surface-3: #ece7df;
+  --line: #e4ded3;
+  --line-strong: #d6cebf;
+  --ink: #211e18;
+  --ink-2: #57514a;
+  --ink-3: #8a8278;
+  --accent: #e88a2e;
+  --accent-strong: #c9721c;
+  --accent-ink: #8a4c0f;
+  --accent-wash: #fbeeda;
+  --ok: #3f7d4f;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --shadow-sm: 0 1px 2px rgba(33, 30, 24, 0.05), 0 1px 1px rgba(33, 30, 24, 0.04);
+  --shadow-md: 0 1px 2px rgba(33, 30, 24, 0.06), 0 8px 20px rgba(33, 30, 24, 0.06);
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --maxw: 1120px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 84px;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--accent-wash);
+    color: var(--accent-ink);
+  }
+  a {
+    color: inherit;
+  }
+}
+
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: var(--maxw);
+    margin-inline: auto;
+    padding-inline: 24px;
+  }
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  /* Buttons - labels fit on one line, contrast-safe */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    padding-inline: 20px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease,
+      transform 150ms ease, box-shadow 150ms ease;
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  /* Orange CTA uses INK text: white-on-#e88a2e is ~2.5:1 (fails AA).
+     Ink-on-orange is ~8:1. Skill: button contrast is mandatory. */
+  .btn-primary {
+    background: var(--accent);
+    color: #211e18;
+    box-shadow: var(--shadow-sm);
+  }
+  .btn-primary:hover {
+    background: var(--accent-strong);
+  }
+  .btn-ghost {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
+  .btn-ghost:hover {
+    border-color: var(--ink-3);
+    background: var(--surface-2);
+  }
+  .btn:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  a:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  /* Section heading system - headlines only, eyebrows rationed */
+  .section-title {
+    font-size: clamp(24px, 3.2vw, 32px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin: 0;
+  }
+  .section-lead {
+    margin: 12px 0 0;
+    color: var(--ink-2);
+    max-width: 56ch;
+    font-size: 16px;
+  }
+
+  /* Card - one radius, one border, small shadow, hover lift only on motion */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Keycap - real keyboard shortcut rendering */
+  .keycap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 26px;
+    padding-inline: 7px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+  }
+
+  /* Reveal-on-scroll (reduced-motion safe) */
+  .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+    transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hover-lift {
+    transition: transform 150ms ease, box-shadow 150ms ease,
+      border-color 150ms ease;
+  }
+  .hover-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--line-strong);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Responsive ---------- */
+.watch-split {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 48px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .workflow-grid,
+  .feature-grid,
+  .shortcut-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .credo-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  .watch-split {
+    grid-template-columns: 1fr !important;
+    gap: 36px !important;
+  }
+  .nav-links {
+    display: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero-split {
+    grid-template-columns: 1fr !important;
+    gap: 40px !important;
+  }
+  .preset-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .watch-split {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .wrap {
+    padding-inline: 18px;
+  }
+  .hero-cta {
+    width: 100%;
+  }
+}
